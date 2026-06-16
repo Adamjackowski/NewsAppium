@@ -1,15 +1,19 @@
-from selenium.webdriver.common.by import By
+from appium.webdriver.common.appiumby import AppiumBy
 
-class NewsPageLocators(object):
-  IMAGES = (By.ID, "recyclerViewNews")
-  IMAGE = (By.ID, "imageView")
-  ERROR_MESSAGE = (By.ID, "textViewError")
 
-class LoginPageLocators(object):
-   LOGO = (By.ID, "textViewLogo")
-   LOGIN_BUTTON = (By.ID, "buttonLogin")
-   LOGIN_INPUT = (By.ID, "editTextUserName")
-   PASSWORD_INPUT = (By.ID, "editTextPassword")
-   WRONG_LOGIN_POPUP = (By.XPATH, "//*[@text='Wrong user name']")
-   WRONG_PASSWORD_POPUP = (By.XPATH, "//*[@text='Wrong password']")
-  
+class NewsPageLocators:
+    # ``AppiumBy.ID`` matches the Android resource-id for UiAutomator2.
+    IMAGES = (AppiumBy.ID, "recyclerViewNews")
+    IMAGE = (AppiumBy.ID, "imageView")
+    ERROR_MESSAGE = (AppiumBy.ID, "textViewError")
+
+
+class LoginPageLocators:
+    LOGO = (AppiumBy.ID, "textViewLogo")
+    LOGIN_BUTTON = (AppiumBy.ID, "buttonLogin")
+    LOGIN_INPUT = (AppiumBy.ID, "editTextUserName")
+    PASSWORD_INPUT = (AppiumBy.ID, "editTextPassword")
+    # Validation toasts carry no resource-id, so they are matched on their
+    # (stable) text content rather than a brittle layout XPath.
+    WRONG_LOGIN_POPUP = (AppiumBy.XPATH, "//*[@text='Wrong user name']")
+    WRONG_PASSWORD_POPUP = (AppiumBy.XPATH, "//*[@text='Wrong password']")

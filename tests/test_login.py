@@ -1,65 +1,61 @@
-from pages.main_page import MainPage
-from pages.login_page import LoginPage
-from tests.conftest import driver
-from pages.news_page import NewsPage
-from tests.test_base import TestBase
 import pytest
 
-class TestLogin(TestBase):
-  # User opens the android app first time (when not logged in yet)
-  def test_login_page_opened(self, driver):
+from pages.login_page import LoginPage
+from pages.news_page import NewsPage
+from pages.objects.user import User
+
+
+@pytest.mark.e2e
+def test_login_page_opened(driver):
+    """The login screen is shown on a fresh launch."""
     login_page = LoginPage(driver)
-    main_page = MainPage(driver)
     assert login_page.is_opened()
 
-  # User login failed
-  def test_login_fail(self, driver):
+
+@pytest.mark.login_failed
+@pytest.mark.parametrize(
+    ("user_fixture", "present_marker", "absent_marker"),
+    [
+        ("wrong_login_user", "login", "password"),
+        ("wrong_password_user", "password", "login"),
+    ],
+)
+def test_login_fail(driver, request, user_fixture, present_marker, absent_marker):
+    """Bad credentials surface the matching validation marker and keep the user on login."""
+    user: User = request.getfixturevalue(user_fixture)
     login_page = LoginPage(driver)
     assert login_page.is_opened()
-    # Wrong login and password
-    assert login_page.proceed_with_login(TestBase.data()['not_existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['not_existing_password'])
-    assert login_page.login()
-    # Can't check markers using Appium
-    assert login_page.is_error_marker_displayed("login")
-    assert not login_page.is_error_marker_displayed("password")
 
-    # Proper login and wrong password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['not_existing_password'])
-    assert login_page.login()
-    assert not login_page.is_error_marker_displayed("login")
-    assert login_page.is_error_marker_displayed("password")
-    
-    # Check if user is still on login page 
+    login_page.login_with(user.login, user.password)
+
+    assert login_page.is_error_marker_displayed(present_marker)
+    assert not login_page.is_error_marker_displayed(absent_marker)
+    # The user remains on the login screen after a failed attempt.
     assert login_page.is_opened()
 
-  def test_login_passed(self, driver):
-    login_page = LoginPage(driver)
-    news_page = NewsPage(driver)
-    assert login_page.is_opened()
-    # Proper login and password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['existing_password'])
-    assert login_page.login()
-    assert news_page.is_opened()
-  
 
-  def test_reopen_app(self, driver):
+@pytest.mark.e2e
+def test_login_passed(driver, valid_user):
+    """Valid credentials open the news feed."""
     login_page = LoginPage(driver)
     news_page = NewsPage(driver)
     assert login_page.is_opened()
-    # Proper login and password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['existing_password'])
-    assert login_page.login()
-    assert news_page.is_opened()
-    # Close the app
-    assert news_page.close_app()
-    # Reopen the app
-    assert news_page.open_app()
+
+    login_page.login_with(valid_user.login, valid_user.password)
+
     assert news_page.is_opened()
 
 
+@pytest.mark.e2e
+def test_reopen_app(driver, valid_user):
+    """The session survives the app being closed and reopened."""
+    login_page = LoginPage(driver)
+    news_page = NewsPage(driver)
+    assert login_page.is_opened()
 
-    
+    login_page.login_with(valid_user.login, valid_user.password)
+    assert news_page.is_opened()
+
+    news_page.close_app()
+    news_page.open_app()
+    assert news_page.is_opened()

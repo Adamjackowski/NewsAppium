@@ -1,45 +1,48 @@
-from pages.login_page import LoginPage
-from tests.conftest import driver
-from pages.news_page import NewsPage
-from tests.test_base import TestBase
 import pytest
 
-class TestNews(TestBase):
-  
-  def test_images_are_displayed(self, driver):
-    login_page = LoginPage(driver)
-    news_page = NewsPage(driver)
-    assert login_page.is_opened()
-    # Proper login and password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['existing_password'])
-    assert login_page.login()
-    assert news_page.is_opened()
-    assert news_page.check_if_many_images()
-  
+from pages.login_page import LoginPage
+from pages.news_page import NewsPage
 
-  def test_offline_mode(self, driver):
+
+@pytest.mark.e2e
+def test_images_are_displayed(driver, valid_user):
+    """The feed renders at least one news item after login."""
     login_page = LoginPage(driver)
     news_page = NewsPage(driver)
     assert login_page.is_opened()
-    # Disconnect from the Internet
+
+    login_page.login_with(valid_user.login, valid_user.password)
+    assert news_page.is_opened()
+    assert news_page.has_images()
+
+
+@pytest.mark.e2e
+def test_offline_mode(driver, valid_user):
+    """With no connectivity, logging in surfaces the error view.
+
+    Airplane mode is set on the device here; the ``driver`` fixture restores
+    connectivity in teardown so the next test is not affected.
+    """
+    login_page = LoginPage(driver)
+    news_page = NewsPage(driver)
+    assert login_page.is_opened()
+
+    # 0 = airplane mode (no wifi, no data).
     driver.set_network_connection(0)
-    # Proper login and password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['existing_password'])
-    assert login_page.login()
-    # Check if error message is displayed
-    assert news_page.is_opened(error_message=True)
-  
+    login_page.login_with(valid_user.login, valid_user.password)
 
-  def test_redirection(self, driver):
+    assert news_page.is_opened(error_message=True)
+
+
+@pytest.mark.e2e
+def test_redirection(driver, valid_user):
+    """Tapping a news item opens it in the browser."""
     login_page = LoginPage(driver)
     news_page = NewsPage(driver)
     assert login_page.is_opened()
-    # Proper login and password
-    assert login_page.proceed_with_login(TestBase.data()['existing_login'])
-    assert login_page.proceed_with_password(TestBase.data()['existing_password'])
-    assert login_page.login()
+
+    login_page.login_with(valid_user.login, valid_user.password)
     assert news_page.is_opened()
-    assert news_page.click_image()
+
+    news_page.click_image()
     assert news_page.check_redirection()
