@@ -1,4 +1,27 @@
-/.pytest_cache/*
-*__pycache__*
+# OS
+.DS_Store
+
+# Secrets / local config (never commit real credentials)
+config.json
+tests/config.json
+data/config.json
+
+# Local app binary (download separately — see readme.md)
+*.apk
+
+# Test artifacts & reports
+report.html
+test-results/
+screenshots/
+assets/style.css
 *.log
-screenshots/*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
