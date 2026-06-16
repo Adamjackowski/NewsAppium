@@ -1,0 +1,40 @@
+[project]
+name = "news-appium-tests"
+version = "0.1.0"
+description = "End-to-end UI tests for the News Android app using Appium (UiAutomator2) + pytest (Page Object Model)."
+requires-python = ">=3.10"
+dependencies = [
+    "Appium-Python-Client==4.1.0",
+    "selenium==4.25.0",
+    "pytest==8.3.5",
+    "pytest-html==4.1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.13",
+    "mypy>=1.18",
+]
+
+[tool.setuptools]
+packages = ["pages", "pages.objects"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--html=report.html --self-contained-html"
+markers = [
+    "e2e: full end-to-end happy-path scenarios (require a connected device/emulator)",
+    "login_failed: negative login scenarios",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
