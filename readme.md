@@ -1,54 +1,91 @@
-Automated tests
-========================
+News App — Appium UI Tests
+==========================
 
-## Instructions for starting automated tests 
+End-to-end UI tests for the **News** Android app, written with
+[Appium](https://appium.io/) (UiAutomator2 driver) driven by **pytest**, and
+structured as a Page Object Model (POM).
 
-### 1 - General requirements:
+## Requirements
 
-1. Appium must be installed. It can be the newest version.
-2. Python3 must be added to the PATH environment path.
-3. PyTest must be installed. It can be the newest version.
-4. The config.json file must be added to the project -> See "Storing login details".
-5. After each failed test, the screenshot of last viewed screen is saved in /screenshots folder.
+- Python 3.10+
+- [Appium 2.x](https://appium.io/docs/en/latest/quickstart/) with the
+  **UiAutomator2** driver installed (`appium driver install uiautomator2`).
+- An Android device or emulator (developer mode + USB debugging enabled).
+- The app binary `app-debug.apk` placed in the repo root (see below).
 
-### 2 - For the VS Code program:
+## Setup
 
-1. Download the "Python" extension. Open the project folder.
-2. To run a given test, in the explorer (upper left corner) discover the tests, select the test file of interest, press PPM and select the option to run tests from a given file.
-3. To run each method you can open a test file and choose run/debug button above each test method.
-
-### 3 - To be run in the console
-
-1. Open the console window in the project folder (Ctrl + Shift + RightMouseButton -> open console window).
-2. To run all tests use the pytest command in the root direcory. The test will be executed on default browser - Firefox -> See "Run on different browsers".
-```
-pytest
-```
-3. To run the selected test, use the command pytest filename with Tests_py.
-```
-pytest test_name.py
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"        # runtime + dev deps (pinned in pyproject.toml)
+# or: pip install -r requirements.txt
 ```
 
-### 5 - Test scructure
+### The `app-debug.apk` binary
 
-1. Tests are written in "Page Object Pattern" - please get familiar with it before starting to implement new ones.
-2. Each test is in each file and each file contain each test methods. Each method contain each test data and setUp and tearDown fuctions -> see next points.
-3. Some setUp and a little bit of test data is put into a fixtures in conftest.py file. Be aware to not change the scope of each and keep names of each params unique. See -> https://docs.pytest.org/en/latest/fixture.html.
+The 5 MB `app-debug.apk` is **not** committed to git (it is a build artifact).
+Obtain it from the News app's build output / release page and place it in the
+repository root. The driver fixture loads it from `./app-debug.apk`.
 
-##  Storage of login details 
+## Credentials
 
-### 1 - The config.json file
+Credentials are resolved by the root `conftest.py`, in order:
 
-1. Config file json should be in the tests/ folder.
-2. The config.json file should contain the following fields (values must be completed with valid data).
+1. Environment variables `NEWS_EXISTING_LOGIN`, `NEWS_EXISTING_PASSWORD`,
+   `NEWS_NOT_EXISTING_LOGIN`, `NEWS_NOT_EXISTING_PASSWORD` (used in CI).
+2. `data/config.json` (local; **gitignored** — copy `data/config.example.json`
+   and fill it in).
 
+```bash
+cp data/config.example.json data/config.json   # then edit
 ```
-{
-    "existing_login": "",
-    "existing_password": "",
-    "not_existing_login": "",
-    "not_existing_password":""
-}
 
-  }
+## Device configuration
+
+Device/server details default to sensible values but are overridable via env
+vars so the suite isn't pinned to one machine:
+
+| Variable                | Default                   |
+| ----------------------- | ------------------------- |
+| `NEWS_APPIUM_SERVER`    | `http://localhost:4723`   |
+| `NEWS_DEVICE_NAME`      | `R58N35ZGQ7E`             |
+| `NEWS_PLATFORM_NAME`    | `Android`                 |
+| `NEWS_PLATFORM_VERSION` | `11`                      |
+
+## Running the tests
+
+The live UI suite needs a running Appium server **and** a connected
+device/emulator, so it is **local-only** (it cannot run on hosted CI):
+
+```bash
+# 1. start Appium in another terminal:  appium
+# 2. connect a device/emulator, then:
+pytest                       # full suite
+pytest -m login_failed       # negative login scenarios only
+pytest -m e2e                # happy-path scenarios only
+pytest tests/test_login.py::test_login_fail   # a single test
 ```
+
+On failure a screenshot of the last screen is saved under `screenshots/`.
+
+## Static checks (run in CI)
+
+```bash
+ruff check . && ruff format --check .
+mypy pages tests conftest.py
+pytest --collect-only        # validates imports & locators without a device
+```
+
+CI (`.github/workflows/tests.yml`) runs **lint + type check only**; the device
+tests are local-only as noted above.
+
+## Project layout
+
+- `pages/base_page.py` — `BasePage(driver)`: typed Appium element helpers.
+- `pages/{login,news}_page.py` — one class per screen; methods return
+  values/booleans (assertions live in the tests, never in page objects).
+- `pages/locators.py` — `AppiumBy` locators (resource-id where available).
+- `pages/constants.py` — app package/activity and explicit-wait timeouts.
+- `pages/objects/user.py` — `User` dataclass; credentials come from fixtures.
+- `conftest.py` — `credentials` + `User` factory fixtures, the function-scoped
+  `driver` fixture, and screenshot-on-failure.
